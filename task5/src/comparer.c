@@ -1,80 +1,70 @@
-#include "bmp.h"
-
-#include <stdbool.h>
-#include <stdint.h>
 #include <stdio.h>
 
-enum {
-    EXPECTED_ARGC = 3,
-    EXIT_SAME = 0,
-    EXIT_ERROR = 1,
-    EXIT_DIFFERENT = 2,
-    MAX_REPORTED_PIXELS = 100
-};
+#include "app/app.h"
 
-/* Печатает первые различающиеся пиксели, возвращает true, если различия есть. */
+enum { ARGC = 3, MAX_REPORTED = 100 };
+
+/* Печатает первые различия в порядке от левого нижнего угла. */
 static bool report_differences(const bmp_image *first, const bmp_image *second) {
     int reported = 0;
-    /* обход от левого нижнего угла: сначала по x, потом по y */
-    for (int32_t row = 0; row < first->height && reported < MAX_REPORTED_PIXELS; ++row) {
-        for (int32_t col = 0; col < first->width && reported < MAX_REPORTED_PIXELS; ++col) {
-            bmp_point point = {.x = col, .y = row};
+    for (int32_t y = 0; y < first->height && reported < MAX_REPORTED; ++y) {
+        for (int32_t x = 0; x < first->width && reported < MAX_REPORTED; ++x) {
+            bmp_point point = {.x = x, .y = y};
             if (bmp_color_equal(bmp_get_pixel(first, point), bmp_get_pixel(second, point))) {
                 continue;
             }
             if (reported == 0) {
                 (void)fprintf(stderr, "Next pixels are different:\n");
             }
-            (void)fprintf(stderr, "x%-6d y%-6d\n", (int)col, (int)row);
+            (void)fprintf(stderr, "x%-6d y%-6d\n", (int)x, (int)y);
             ++reported;
         }
     }
     return reported > 0;
 }
 
-static int compare(const char *first_path, const bmp_image *first, const char *second_path,
-                   const bmp_image *second) {
+static bool comparable(const bmp_image *first, const bmp_image *second) {
     if (first->bit_count != second->bit_count) {
-        (void)fprintf(
-            stderr, "comparer: images have different bit depth (%s: %u bit, %s: %u bit)\n",
-            first_path, (unsigned)first->bit_count, second_path, (unsigned)second->bit_count);
-        return EXIT_ERROR;
+        (void)fprintf(stderr, "comparer: images have different bit depth (%u and %u)\n",
+                      (unsigned)first->bit_count, (unsigned)second->bit_count);
+        return false;
     }
     if (first->width != second->width || first->height != second->height) {
-        (void)fprintf(stderr, "comparer: images have different sizes (%s: %dx%d, %s: %dx%d)\n",
-                      first_path, (int)first->width, (int)first->height, second_path,
-                      (int)second->width, (int)second->height);
-        return EXIT_ERROR;
+        (void)fprintf(stderr, "comparer: images have different sizes (%dx%d and %dx%d)\n",
+                      (int)first->width, (int)first->height, (int)second->width,
+                      (int)second->height);
+        return false;
+    }
+    return true;
+}
+
+static int compare(const bmp_image *first, const bmp_image *second) {
+    if (!comparable(first, second)) {
+        return APP_EXIT_ERROR;
     }
     if (report_differences(first, second)) {
-        return EXIT_DIFFERENT;
+        return APP_EXIT_DIFFERENT;
     }
     (void)printf("Images are same\n");
-    return EXIT_SAME;
+    return APP_EXIT_OK;
 }
 
 int main(int argc, char **argv) {
-    if (argc != EXPECTED_ARGC) {
-        (void)fprintf(stderr, "comparer: expected 2 arguments, got %d\n", argc - 1);
-        (void)fprintf(stderr, "Usage: comparer image1.bmp image2.bmp\n");
-        return EXIT_ERROR;
+    if (!app_check_args(argc, ARGC, "comparer", "comparer image1.bmp image2.bmp")) {
+        return APP_EXIT_ERROR;
     }
 
     bmp_image first;
-    bmp_image second;
-    bmp_status status = bmp_load(argv[1], &first);
-    if (status != BMP_OK) {
-        (void)fprintf(stderr, "comparer: %s: %s\n", argv[1], bmp_strerror(status));
-        return EXIT_ERROR;
+    if (!app_load("comparer", argv[1], &first)) {
+        return APP_EXIT_ERROR;
     }
-    status = bmp_load(argv[2], &second);
-    if (status != BMP_OK) {
-        (void)fprintf(stderr, "comparer: %s: %s\n", argv[2], bmp_strerror(status));
+    bmp_image second;
+    if (!app_load("comparer", argv[2], &second)) {
         bmp_free(&first);
-        return EXIT_ERROR;
+        return APP_EXIT_ERROR;
     }
 
-    int result = compare(argv[1], &first, argv[2], &second);
+    int result = compare(&first, &second);
     bmp_free(&first);
     bmp_free(&second);
     return result;

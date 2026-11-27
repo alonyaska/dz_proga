@@ -1,0 +1,35 @@
+#ifndef BMP_FORMAT_H
+#define BMP_FORMAT_H
+
+/* Внутренний заголовок: раскладка BMP-файла. */
+
+enum {
+    BMP_FILE_HEADER_SIZE = 14,
+    BMP_INFO_HEADER_SIZE = 40,
+    BMP_HEADERS_SIZE = BMP_FILE_HEADER_SIZE + BMP_INFO_HEADER_SIZE,
+
+    /* смещения полей от начала файла */
+    BMP_OFF_SIGNATURE = 0,
+    BMP_OFF_FILE_SIZE = 2,
+    BMP_OFF_PIXELS_OFFSET = 10,
+    BMP_OFF_HEADER_SIZE = 14,
+    BMP_OFF_WIDTH = 18,
+    BMP_OFF_HEIGHT = 22,
+    BMP_OFF_PLANES = 26,
+    BMP_OFF_BIT_COUNT = 28,
+    BMP_OFF_COMPRESSION = 30,
+    BMP_OFF_IMAGE_SIZE = 34,
+    BMP_OFF_COLORS_USED = 46,
+    BMP_OFF_COLORS_IMPORTANT = 50,
+
+    BMP_PALETTE_ENTRY_SIZE = 4,
+    BMP_MAX_PALETTE_COLORS = 256,
+    BMP_BYTES_PER_PIXEL_24 = 3,
+    BMP_BITS_8 = 8,
+    BMP_BITS_24 = 24,
+    BMP_ROW_ALIGN_BITS = 32,
+    BMP_ROW_ALIGN_BYTES = 4,
+    BMP_COMPRESSION_RGB = 0
+};
+
+#endif
